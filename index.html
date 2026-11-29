@@ -20,12 +20,18 @@ function tone(freq,d=.25,delay=0,volume=.22,type='triangle'){if(!ac||ac.state!==
 function voiceStatus(t){$('voiceStatus').textContent=t;}
 function announceLeader(name,final=false,rank=0){
  if(!('speechSynthesis' in window)){voiceStatus('הדפדפן אינו תומך בקריינות');return;}
- const synth=window.speechSynthesis, run=++voiceRun;clearTimeout(voiceTimeout);synth.cancel();synth.resume();clearTimeout(duckTimer);if(bg)bg.volume=musicVolume*.12;
- const voices=synth.getVoices(),v=voices.find(x=>/^he(?:-|_|$)/i.test(x.lang)||/^iw(?:-|_|$)/i.test(x.lang));
- if(!v){if(bg)bg.volume=musicVolume;voiceStatus('לא נמצא קול עברי. יש להתקין קול עברי במערכת או לנסות Edge.');return;} const u=new SpeechSynthesisUtterance((rank===3?'במקום השלישי! ':rank===2?'במקום השני! ':final?'והמנצח הגדול הוא! ':'והמוביל כרגע במשחק הוא! ')+name+'! '+name+'!');currentSpeech=u;u.lang='he-IL';if(v)u.voice=v;u.volume=1;u.rate=.85;u.pitch=1;
+ const synth=window.speechSynthesis, run=++voiceRun;clearTimeout(voiceTimeout);synth.cancel();synth.resume();clearTimeout(duckTimer);
+ const voices=synth.getVoices().filter(x=>/^(he|iw)(-|_|$)/i.test(x.lang));
+ const male=voices.find(x=>/\b(male|avri|asaf|assaf|guy|david|amit|eran)\b/i.test(x.name)&&!/female/i.test(x.name));const v=male||voices[0];
+ if(!v){voiceStatus('לא נמצא קול עברי. נסה Edge.');return;}
+ if(bg)bg.volume=musicVolume*.12;
  const restore=()=>{if(run!==voiceRun)return;clearTimeout(voiceTimeout);if(bg)bg.volume=musicVolume;currentSpeech=null;};
- u.onstart=()=>{if(run===voiceRun)voiceStatus('🎙️ מכריז: '+name);};u.onend=()=>{restore();if(run===voiceRun)voiceStatus('ההכרזה הסתיימה');};u.onerror=e=>{restore();if(run===voiceRun)voiceStatus('שגיאת קריינות: '+e.error+' — בדוק קול עברי ולחץ על בדיקת קול הקריין');};
- voiceStatus(v?'מכין הכרזה...':'לא נמצא קול עברי מותקן; מנסה קול ברירת מחדל');voiceTimeout=setTimeout(()=>{if(run===voiceRun){restore();voiceStatus('הקריינות לא הסתיימה בזמן — נסה בדיקת קול הקריין');}},20000);synth.speak(u);
+ const fail=e=>{if(run!==voiceRun)return;restore();voiceStatus('שגיאת קריינות: '+e.error);};
+ const speak=(text,rate,pitch,next)=>{if(run!==voiceRun)return;const u=new SpeechSynthesisUtterance(text);currentSpeech=u;u.lang='he-IL';u.voice=v;u.volume=1;u.rate=rate;u.pitch=pitch;u.onerror=fail;u.onend=()=>{if(run===voiceRun)next();};synth.speak(u);};
+ const intro=rank===3?'ובמקום השלישי...':rank===2?'ובמקום השני...':final?'והמנצח הגדול שלנו הוא...':'ויש לנו מוביל! המוביל כרגע במשחק הוא...';
+ voiceStatus('קריין: '+v.name+(male?'':' — לא זוהה קול גברי'));
+ voiceTimeout=setTimeout(()=>{if(run===voiceRun){++voiceRun;synth.cancel();if(bg)bg.volume=musicVolume;currentSpeech=null;voiceStatus('הקריינות לא הסתיימה בזמן');}},20000);
+ speak(intro,.94,.95,()=>{for(let i=0;i<6;i++)tone(85,.12,i*.12,.17,'sine');setTimeout(()=>{speak(name+'!!!',.83,1.13,()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.24,i*.1,.15,'triangle'));restore();voiceStatus('ההכרזה הסתיימה — '+v.name);});},850);});
 }
 function testVoice(){announceLeader('שוקי');}
 function replayVoice(){if(state?.phase==='podium'&&state.players.length)announceLeader(state.players[0].name,state.final);else testVoice();}
