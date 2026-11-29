@@ -1,0 +1,1 @@
+{"name":"puzzle-show","version":"2.0.0","scripts":{"start":"node server.js"},"dependencies":{"qrcode":"^1.5.4"},"engines":{"node":">=18"}}
